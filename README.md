@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/b4e92a3d-2223-406b-b80d-d5382d2eec14
 
 ## Requirements
 
-- Hyprland, built and tested against the 0.57.0 internal ABI. The plugin
+- Hyprland, built and tested against the 0.57.x internal ABI (0.57.0 and 0.57.2). The plugin
   hooks an internal, version-unstable function (`createFunctionHook`, also
   used by plugins like `hy3`), so a Hyprland update that changes that
   function's signature needs a matching plugin update.
@@ -46,6 +46,40 @@ end)
 
 (`-n` suppresses the "unstable plugin" notification on every launch.) One
 `hyprpm reload -n` line covers every plugin enabled through hyprpm.
+
+### NixOS (flake)
+
+Add the flake as an input that follows your nixpkgs, so the plugin is built
+against the same Hyprland you run (Hyprland rejects a plugin built against a
+different commit):
+
+```nix
+inputs.hypr-seam = {
+  url = "github:misaid/hypr-seam";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+Then import the module and enable it:
+
+```nix
+{ inputs, ... }: {
+  imports = [ inputs.hypr-seam.nixosModules.default ];
+  programs.hypr-seam.enable = true;
+}
+```
+
+This builds the plugin against `programs.hyprland.package`, puts it on the
+system path, and starts a user service that runs `hyprctl plugin load` and
+`hyprctl reload` when the graphical session starts. Set
+`programs.hypr-seam.autoLoad = false` to load it yourself. After a rebuild
+that changes the plugin, log out and back in: a loaded plugin can't be
+swapped in place.
+
+The package alone is `inputs.hypr-seam.packages.<system>.default`, and
+`inputs.hypr-seam.overlays.default` adds `pkgs.hyprlandPlugins.hypr-seam`.
+Build it with `nix build github:misaid/hypr-seam`; this only works while
+nixpkgs' Hyprland is a version the plugin supports (see Requirements).
 
 ### Manual build
 

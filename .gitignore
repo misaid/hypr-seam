@@ -79,3 +79,7 @@ Testing/
 .claude/
 .worktrees/
 .superpowers/
+
+# Nix
+result
+result-*
